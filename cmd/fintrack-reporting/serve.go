@@ -11,14 +11,19 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/AF2B/fintrack-domain/calendar"
+
 	"github.com/AF2B/fintrack-reporting/internal/httpapi"
 	"github.com/AF2B/fintrack-reporting/internal/httpserver"
 	"github.com/AF2B/fintrack-reporting/internal/logging"
+	"github.com/AF2B/fintrack-reporting/internal/source"
 	"github.com/AF2B/fintrack-reporting/internal/telemetry"
+	"github.com/AF2B/fintrack-reporting/internal/typeset"
 )
 
 const (
-	apiWriteTimeout = 15 * time.Second
+	// apiWriteTimeout leaves room for the data and for the typesetting.
+	apiWriteTimeout = 40 * time.Second
 	// adminWriteTimeout leaves room for a CPU profile, 30 s by default.
 	adminWriteTimeout = 2 * time.Minute
 )
@@ -54,10 +59,19 @@ func serve(
 	}
 	defer flushErrors()
 
+	compiler, err := typeset.New(ctx, settings.typstBinary, settings.fontsDir)
+	if err != nil {
+		return fmt.Errorf("set up typesetting: %w", err)
+	}
 	metrics := telemetry.NewMetrics()
-	api := httpapi.New(httpapi.Dependencies{
-		Logger:   logger,
-		Observer: metrics,
+	api := httpapi.New(&httpapi.Dependencies{
+		Logger:     logger,
+		Observer:   metrics,
+		Source:     source.New(settings.ledgerURL),
+		Typesetter: compiler,
+		Today: func() calendar.Date {
+			return calendar.DateOf(time.Now().In(settings.location))
+		},
 	})
 
 	group, ctx := errgroup.WithContext(ctx)

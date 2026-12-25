@@ -1,0 +1,93 @@
+// Package source reads what the other services keep about a person.
+package source
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/AF2B/fintrack-domain/calendar"
+	"github.com/AF2B/fintrack-domain/category"
+
+	"github.com/AF2B/fintrack-reporting/internal/logging"
+	"github.com/AF2B/fintrack-reporting/internal/report"
+)
+
+const (
+	ownerHeader     = "X-Owner-ID"
+	requestIDHeader = "X-Request-ID"
+
+	requestTimeout   = 10 * time.Second
+	maxResponseBytes = 32 << 20
+)
+
+// ErrUnavailable reports that a service did not give a usable answer.
+var ErrUnavailable = errors.New("service is unavailable")
+
+// Client reads the services; build it with [New].
+type Client struct {
+	ledger *url.URL
+	http   *http.Client
+}
+
+// New builds a client.
+//
+// Parameters:
+//   - ledger: where the ledger answers, such as "http://ledger:8081"
+func New(ledger *url.URL) *Client {
+	return &Client{ledger: ledger, http: &http.Client{Timeout: requestTimeout}}
+}
+
+// Month returns the entries and the totals of a month.
+func (c *Client) Month(ctx context.Context, owner uuid.UUID, month calendar.Month) (*report.Month, error) {
+	address := c.ledger.JoinPath("transactions")
+	address.RawQuery = url.Values{"month": {month.String()}}.Encode()
+	return get[*report.Month](ctx, c, owner, address)
+}
+
+// Categories returns the label of every category, the removed ones included.
+func (c *Client) Categories(ctx context.Context, owner uuid.UUID) (report.Labels, error) {
+	categories, err := get[[]category.Info](ctx, c, owner, c.ledger.JoinPath("categories"))
+	if err != nil {
+		return nil, err
+	}
+	labels := make(report.Labels, len(categories))
+	for _, item := range categories {
+		labels[item.ID] = item.Label
+	}
+	return labels, nil
+}
+
+func get[T any](
+	ctx context.Context,
+	c *Client,
+	owner uuid.UUID,
+	address *url.URL,
+) (body T, err error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address.String(), http.NoBody)
+	if err != nil {
+		return body, fmt.Errorf("build request: %w", err)
+	}
+	request.Header.Set(ownerHeader, owner.String())
+	request.Header.Set(requestIDHeader, logging.RequestID(ctx))
+
+	response, err := c.http.Do(request)
+	if err != nil {
+		return body, fmt.Errorf("%w: %w", ErrUnavailable, err)
+	}
+	defer func() { err = errors.Join(err, response.Body.Close()) }()
+	if response.StatusCode != http.StatusOK {
+		return body, fmt.Errorf("%w: status %d", ErrUnavailable, response.StatusCode)
+	}
+	if err := json.NewDecoder(io.LimitReader(response.Body, maxResponseBytes)).Decode(&body); err != nil {
+		return body, fmt.Errorf("%w: %w", ErrUnavailable, err)
+	}
+	return body, nil
+}
