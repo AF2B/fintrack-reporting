@@ -15,6 +15,7 @@ import (
 const (
 	listenAddressKey = "listen_address"
 	adminAddressKey  = "admin_address"
+	goalsURLKey      = "goals_url"
 	ledgerURLKey     = "ledger_url"
 	typstBinaryKey   = "typst_binary"
 	fontsDirKey      = "fonts_dir"
@@ -27,6 +28,7 @@ const (
 const (
 	defaultListenAddress = ":8083"
 	defaultAdminAddress  = "127.0.0.1:9093"
+	defaultGoalsURL      = "http://127.0.0.1:8082"
 	defaultLedgerURL     = "http://127.0.0.1:8081"
 	defaultTypstBinary   = "bin/typst"
 	defaultFontsDir      = "fonts"
@@ -50,6 +52,7 @@ type config struct {
 	typstBinary   string
 	fontsDir      string // where the fonts of the design system are
 	ledgerURL     *url.URL
+	goalsURL      *url.URL
 	location      *time.Location // decides which day it is
 	environment   string         // where the service runs, such as "production"
 	sentryDSN     string         // empty turns the error reporting off
@@ -70,6 +73,7 @@ func readConfig(path string) (*config, error) {
 
 	level, levelErr := parseLogLevel(settings.GetString(logLevelKey))
 	ledgerURL, ledgerErr := parseURL(ledgerURLKey, settings.GetString(ledgerURLKey))
+	goalsURL, goalsErr := parseURL(goalsURLKey, settings.GetString(goalsURLKey))
 	location, locationErr := parseTimeZone(settings.GetString(timeZoneKey))
 	loaded := &config{
 		listenAddress: settings.GetString(listenAddressKey),
@@ -77,6 +81,7 @@ func readConfig(path string) (*config, error) {
 		typstBinary:   settings.GetString(typstBinaryKey),
 		fontsDir:      settings.GetString(fontsDirKey),
 		ledgerURL:     ledgerURL,
+		goalsURL:      goalsURL,
 		location:      location,
 		environment:   settings.GetString(environmentKey),
 		sentryDSN:     settings.GetString(sentryDSNKey),
@@ -86,6 +91,7 @@ func readConfig(path string) (*config, error) {
 	err = errors.Join(
 		levelErr,
 		ledgerErr,
+		goalsErr,
 		locationErr,
 		checkAddress(listenAddressKey, loaded.listenAddress),
 		checkAddress(adminAddressKey, loaded.adminAddress),
@@ -100,6 +106,7 @@ func readSettings(path string) (*viper.Viper, error) {
 	settings := viper.New()
 	settings.SetDefault(listenAddressKey, defaultListenAddress)
 	settings.SetDefault(adminAddressKey, defaultAdminAddress)
+	settings.SetDefault(goalsURLKey, defaultGoalsURL)
 	settings.SetDefault(ledgerURLKey, defaultLedgerURL)
 	settings.SetDefault(typstBinaryKey, defaultTypstBinary)
 	settings.SetDefault(fontsDirKey, defaultFontsDir)

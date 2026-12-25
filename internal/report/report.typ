@@ -6,6 +6,7 @@
 #let grey = rgb("#8899A6")
 #let blue = rgb("#0074D9")
 #let border = rgb("#333333")
+#let tones = (neutral: white, good: rgb("#22C55E"), bad: rgb("#EF4444"))
 
 #let hairline = 0.75pt + border
 #let sans = "Inter"
@@ -123,6 +124,25 @@
       item.description,
       text(fill: grey, item.category),
       number-text(item.amount),
+    )),
+  )
+})
+
+#section("Metas financeiras", if data.goals.len() == 0 {
+  empty[Nenhuma meta cadastrada.]
+} else {
+  lines(
+    (1fr, auto, auto, auto, auto, auto, auto),
+    (left, left, left, right, right, right, left),
+    ("Meta", "Tipo", "Prazo", "Guardado", "Alvo", "Progresso", "Situação"),
+    data.goals.map(item => (
+      item.name,
+      text(fill: grey, item.kind),
+      number-text(item.deadline),
+      number-text(item.saved),
+      number-text(item.target),
+      number-text(item.progress),
+      text(fill: tones.at(item.tone), item.status),
     )),
   )
 })

@@ -26,6 +26,7 @@ const (
 type Source interface {
 	Month(ctx context.Context, owner uuid.UUID, month calendar.Month) (*report.Month, error)
 	Categories(ctx context.Context, owner uuid.UUID) (report.Labels, error)
+	Goals(ctx context.Context, owner uuid.UUID) ([]report.Goal, error)
 }
 
 // Typesetter turns a template and its data into a PDF.
@@ -59,15 +60,21 @@ func (a *api) handleMonth(w http.ResponseWriter, r *http.Request, owner uuid.UUI
 	var (
 		view   *report.Month
 		labels report.Labels
+		goals  []report.Goal
 	)
 	group, ctx := errgroup.WithContext(r.Context())
 	group.Go(func() (err error) { view, err = a.source.Month(ctx, owner, month); return err })
 	group.Go(func() (err error) { labels, err = a.source.Categories(ctx, owner); return err })
+	group.Go(func() (err error) { goals, err = a.source.Goals(ctx, owner); return err })
 	if err := group.Wait(); err != nil {
 		a.writeSourceError(w, r, err)
 		return
 	}
-	document := report.OfMonth(month, view, labels, a.today())
+	document, err := report.OfMonth(month, view, goals, labels, a.today())
+	if err != nil {
+		a.writeSourceError(w, r, err)
+		return
+	}
 	a.writeReport(w, r, document, fmt.Sprintf("fintrack-%s.pdf", month))
 }
 

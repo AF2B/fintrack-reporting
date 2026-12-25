@@ -34,6 +34,7 @@ var ErrUnavailable = errors.New("service is unavailable")
 // Client reads the services; build it with [New].
 type Client struct {
 	ledger *url.URL
+	goals  *url.URL
 	http   *http.Client
 }
 
@@ -41,8 +42,9 @@ type Client struct {
 //
 // Parameters:
 //   - ledger: where the ledger answers, such as "http://ledger:8081"
-func New(ledger *url.URL) *Client {
-	return &Client{ledger: ledger, http: &http.Client{Timeout: requestTimeout}}
+//   - goals: where the goals service answers
+func New(ledger, goals *url.URL) *Client {
+	return &Client{ledger: ledger, goals: goals, http: &http.Client{Timeout: requestTimeout}}
 }
 
 // Month returns the entries and the totals of a month.
@@ -63,6 +65,14 @@ func (c *Client) Categories(ctx context.Context, owner uuid.UUID) (report.Labels
 		labels[item.ID] = item.Label
 	}
 	return labels, nil
+}
+
+// Goals returns every goal of the owner.
+func (c *Client) Goals(ctx context.Context, owner uuid.UUID) ([]report.Goal, error) {
+	view, err := get[struct {
+		Goals []report.Goal `json:"goals"`
+	}](ctx, c, owner, c.goals.JoinPath("goals"))
+	return view.Goals, err
 }
 
 func get[T any](

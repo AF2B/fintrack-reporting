@@ -18,7 +18,8 @@ import (
 )
 
 func TestOfMonth(t *testing.T) {
-	document := report.OfMonth(month(t, "2026-03"), busyMonth(t), labels(), day(t, "2026-04-15"))
+	document, err := report.OfMonth(month(t, "2026-03"), busyMonth(t), goals(t), labels(), day(t, "2026-04-15"))
+	require.NoError(t, err)
 
 	require.Equal(t, "Relatório de março de 2026", document.Title)
 	require.Equal(t, "Mês fechado · 13 lançamentos", document.Subtitle)
@@ -42,7 +43,8 @@ func TestOfMonth(t *testing.T) {
 }
 
 func TestMonthWithoutEntries(t *testing.T) {
-	document := report.OfMonth(month(t, "2026-04"), &report.Month{}, labels(), day(t, "2026-04-15"))
+	document, err := report.OfMonth(month(t, "2026-04"), &report.Month{}, nil, labels(), day(t, "2026-04-15"))
+	require.NoError(t, err)
 
 	require.Equal(t, "Mês aberto · 0 lançamentos", document.Subtitle)
 	require.Equal(t, "—", document.Figures[3].Value)
@@ -50,7 +52,9 @@ func TestMonthWithoutEntries(t *testing.T) {
 }
 
 func TestTemplateDrawsADocument(t *testing.T) {
-	compile(t, report.OfMonth(month(t, "2026-03"), busyMonth(t), labels(), day(t, "2026-04-15")))
+	document, err := report.OfMonth(month(t, "2026-03"), busyMonth(t), goals(t), labels(), day(t, "2026-04-15"))
+	require.NoError(t, err)
+	compile(t, document)
 }
 
 // busyMonth has more of everything than a report shows.
