@@ -111,3 +111,26 @@ func (f fixture) report(t *testing.T, path, owner string) *httptest.ResponseReco
 	f.handler.ServeHTTP(recorder, request)
 	return recorder
 }
+
+func TestClientThatLeftIsNotAFailure(t *testing.T) {
+	stopped := errors.New("typst failed: signal: killed")
+	for name, fail := range map[string]func(fixture){
+		"while reading the data": func(f fixture) { f.source.err = context.Canceled },
+		"while typesetting":      func(f fixture) { f.typesetter.err = stopped },
+		"while waiting its turn": func(f fixture) { f.typesetter.err = typeset.ErrBusy },
+	} {
+		t.Run(name, func(t *testing.T) {
+			fixture := newFixture()
+			fail(fixture)
+			ctx, leave := context.WithCancel(t.Context())
+			leave()
+			request := httptest.NewRequestWithContext(ctx, http.MethodGet, "/reports/history", http.NoBody)
+			request.Header.Set("X-Owner-ID", uuid.NewString())
+
+			fixture.handler.ServeHTTP(httptest.NewRecorder(), request)
+
+			require.Equal(t, []observation{{Route: "GET /reports/history", Status: 499}}, fixture.observer.observations)
+			require.NotContains(t, fixture.logs.String(), `"level":"error"`)
+		})
+	}
+}

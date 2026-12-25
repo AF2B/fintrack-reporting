@@ -10,6 +10,9 @@ import (
 const (
 	contentTypeHeader  = "Content-Type"
 	problemContentType = "application/problem+json"
+	// statusClientLeft is the one nginx records for the same case. Nobody reads
+	// the answer: it keeps the request out of the failures of the service.
+	statusClientLeft = 499
 )
 
 // problem is an error the client may see. The code is stable: clients compare
@@ -26,6 +29,7 @@ var (
 	invalidMonth       = problem{http.StatusBadRequest, "invalid_request", "The month is not valid"}
 	unavailable        = problem{http.StatusServiceUnavailable, "unavailable", "Too many reports at once"}
 	serviceUnavailable = problem{http.StatusBadGateway, "service_unavailable", "A service does not answer"}
+	clientLeft         = problem{statusClientLeft, "client_left", "The client did not wait for the answer"}
 )
 
 // problemBody is the RFC 9457 representation of a problem.

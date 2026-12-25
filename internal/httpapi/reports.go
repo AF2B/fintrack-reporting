@@ -100,6 +100,10 @@ func (a *api) handleHistory(w http.ResponseWriter, r *http.Request, owner uuid.U
 }
 
 func (a *api) writeSourceError(w http.ResponseWriter, r *http.Request, cause error) {
+	if hasLeft(r) {
+		a.writeProblem(w, r, clientLeft)
+		return
+	}
 	a.logger.WithContext(r.Context()).WithError(cause).Error("data of the report is missing")
 	a.writeProblem(w, r, serviceUnavailable)
 }
@@ -112,6 +116,9 @@ func (a *api) writeReport(
 ) {
 	content, err := a.typesetter.PDF(r.Context(), report.Template, document)
 	switch {
+	case err != nil && hasLeft(r):
+		a.writeProblem(w, r, clientLeft)
+		return
 	case errors.Is(err, typeset.ErrBusy):
 		a.writeProblem(w, r, unavailable)
 		return
@@ -127,4 +134,10 @@ func (a *api) writeReport(
 	if _, err := w.Write(content); err != nil { //nolint:gosec // a PDF, sent as an attachment
 		a.logger.WithContext(r.Context()).WithError(err).Warn("write report")
 	}
+}
+
+// hasLeft tells whether the client gave up on the request, which stops
+// everything that was being done for it.
+func hasLeft(r *http.Request) bool {
+	return errors.Is(r.Context().Err(), context.Canceled)
 }
