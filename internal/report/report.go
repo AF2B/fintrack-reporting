@@ -19,6 +19,7 @@ const (
 
 	incomeLabel  = "Entradas"
 	expenseLabel = "Saídas"
+	noValue      = "—"
 	noLabel      = "Categoria removida"
 )
 
@@ -64,13 +65,14 @@ type Month struct {
 
 // Document is everything the template draws, already written for a person.
 type Document struct {
-	Title       string    `json:"title"`
-	Subtitle    string    `json:"subtitle"`
-	GeneratedOn string    `json:"generated_on"`
-	Figures     []Figure  `json:"figures"`
-	Flow        []Bar     `json:"flow"`
-	Categories  []Bar     `json:"categories"`
-	Expenses    []Expense `json:"expenses"`
+	Title       string     `json:"title"`
+	Subtitle    string     `json:"subtitle"`
+	GeneratedOn string     `json:"generated_on"`
+	Figures     []Figure   `json:"figures"`
+	Flow        []Bar      `json:"flow"`
+	Categories  []Bar      `json:"categories"`
+	Expenses    []Expense  `json:"expenses"`
+	Goals       []GoalLine `json:"goals"`
 }
 
 // Figure is a number that opens the report.
@@ -101,14 +103,22 @@ type Expense struct {
 // Parameters:
 //   - month: which month it is
 //   - view: what the ledger keeps about it
+//   - goals: every goal, as it is today
 //   - labels: name of each category
 //   - today: date the report carries
+//
+// The error is [ErrUnknownCode] when a goal has a kind or a status it cannot name.
 func OfMonth(
 	month calendar.Month,
 	view *Month,
+	goals []Goal,
 	labels Labels,
 	today calendar.Date,
-) *Document {
+) (*Document, error) {
+	lines, err := goalLines(goals)
+	if err != nil {
+		return nil, err
+	}
 	subtitle := "Mês aberto"
 	if view.Closed {
 		subtitle = "Mês fechado"
@@ -121,7 +131,8 @@ func OfMonth(
 		Flow:        flowBars(&view.Summary),
 		Categories:  categoryBars(view.Spending, labels),
 		Expenses:    largestExpenses(view.Transactions, labels),
-	}
+		Goals:       lines,
+	}, nil
 }
 
 func figures(summary *Summary) []Figure {
@@ -136,7 +147,7 @@ func figures(summary *Summary) []Figure {
 // rateLabel has no number without an income: there is nothing to compare with.
 func rateLabel(summary *Summary) string {
 	if summary.Income == 0 {
-		return "—"
+		return noValue
 	}
 	return shareLabel(summary.SpendingRate)
 }

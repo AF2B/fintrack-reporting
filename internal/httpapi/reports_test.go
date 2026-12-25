@@ -29,6 +29,10 @@ func (*fakeSource) Categories(context.Context, uuid.UUID) (report.Labels, error)
 	return report.Labels{}, nil
 }
 
+func (*fakeSource) Goals(context.Context, uuid.UUID) ([]report.Goal, error) {
+	return nil, nil
+}
+
 // fakeTypesetter writes the title instead of a PDF.
 type fakeTypesetter struct{ err error }
 

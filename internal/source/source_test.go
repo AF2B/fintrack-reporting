@@ -14,6 +14,7 @@ import (
 	"github.com/AF2B/fintrack-domain/calendar"
 	"github.com/AF2B/fintrack-domain/category"
 
+	"github.com/AF2B/fintrack-reporting/internal/report"
 	"github.com/AF2B/fintrack-reporting/internal/source"
 )
 
@@ -45,6 +46,18 @@ func TestCategoriesKeepTheRemovedOnes(t *testing.T) {
 	require.Equal(t, "Outro", labels[category.Other])
 }
 
+func TestGoals(t *testing.T) {
+	client := newClient(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/goals", r.URL.Path)
+		reply(t, w, `{"goals":[{"name":"Carro","kind":"compra","deadline":null,"status":"overdue"}]}`)
+	})
+
+	goals, err := client.Goals(t.Context(), uuid.New())
+
+	require.NoError(t, err)
+	require.Equal(t, []report.Goal{{Name: "Carro", Kind: report.Purchase, Status: report.Overdue}}, goals)
+}
+
 func TestServiceThatFails(t *testing.T) {
 	broken := map[string]http.HandlerFunc{
 		"error":    func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusInternalServerError) },
@@ -64,7 +77,7 @@ func newClient(t *testing.T, handler http.HandlerFunc) *source.Client {
 	t.Cleanup(server.Close)
 	address, err := url.Parse(server.URL)
 	require.NoError(t, err)
-	return source.New(address)
+	return source.New(address, address)
 }
 
 func reply(t *testing.T, w io.Writer, body string) {

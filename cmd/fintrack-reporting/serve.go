@@ -67,7 +67,7 @@ func serve(
 	api := httpapi.New(&httpapi.Dependencies{
 		Logger:     logger,
 		Observer:   metrics,
-		Source:     source.New(settings.ledgerURL),
+		Source:     source.New(settings.ledgerURL, settings.goalsURL),
 		Typesetter: compiler,
 		Today: func() calendar.Date {
 			return calendar.DateOf(time.Now().In(settings.location))
