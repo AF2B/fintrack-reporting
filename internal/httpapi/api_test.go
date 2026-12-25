@@ -30,22 +30,30 @@ func (o *fakeObserver) ObserveRequest(route string, status int, _ time.Duration)
 }
 
 type fixture struct {
-	handler  http.Handler
-	observer *fakeObserver
-	logs     *bytes.Buffer
+	handler    http.Handler
+	observer   *fakeObserver
+	logs       *bytes.Buffer
+	source     *fakeSource
+	typesetter *fakeTypesetter
 }
 
 func newFixture() fixture {
 	logs := &bytes.Buffer{}
 	logger := logging.New(logs, logrus.InfoLevel)
 	observer := &fakeObserver{}
+	reader, typesetter := &fakeSource{}, &fakeTypesetter{}
 	return fixture{
-		handler: httpapi.New(httpapi.Dependencies{
-			Logger:   logger,
-			Observer: observer,
+		handler: httpapi.New(&httpapi.Dependencies{
+			Logger:     logger,
+			Observer:   observer,
+			Source:     reader,
+			Typesetter: typesetter,
+			Today:      today,
 		}),
-		observer: observer,
-		logs:     logs,
+		observer:   observer,
+		logs:       logs,
+		source:     reader,
+		typesetter: typesetter,
 	}
 }
 

@@ -20,7 +20,13 @@ type problem struct {
 	title  string
 }
 
-var internalError = problem{http.StatusInternalServerError, "internal_error", "Something went wrong"}
+var (
+	internalError      = problem{http.StatusInternalServerError, "internal_error", "Something went wrong"}
+	unauthenticated    = problem{http.StatusUnauthorized, "unauthenticated", "The request has no owner"}
+	invalidMonth       = problem{http.StatusBadRequest, "invalid_request", "The month is not valid"}
+	unavailable        = problem{http.StatusServiceUnavailable, "unavailable", "Too many reports at once"}
+	serviceUnavailable = problem{http.StatusBadGateway, "service_unavailable", "A service does not answer"}
+)
 
 // problemBody is the RFC 9457 representation of a problem.
 type problemBody struct {
