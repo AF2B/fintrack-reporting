@@ -66,6 +66,11 @@
 #set text(font: sans, size: 9pt, fill: white, lang: "pt", region: "BR")
 // A word that does not fit would cross the next column, so it may break anywhere.
 #show regex("\\S{16,}"): word => word.text.clusters().join(sym.zws)
+// No font here has emoji, and an empty box says nothing. Signs that also have a plain
+// form, such as ©, stay unless they are written as emoji.
+#show regex(
+  "\\s*(\\p{Extended_Pictographic}\\x{FE0F}|[\\p{Emoji_Presentation}\\p{Emoji_Modifier}\\p{Regional_Indicator}\\x{FE0F}\\x{200D}\\x{20E3}])+",
+): none
 #set page(
   paper: "a4",
   fill: midnight,
