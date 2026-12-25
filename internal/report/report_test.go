@@ -42,6 +42,27 @@ func TestOfMonth(t *testing.T) {
 	require.Equal(t, "R$ 0,03", document.Expenses[9].Amount)
 }
 
+// No font of the design system has emoji: each one would be drawn as an empty box.
+func TestEmojiIsLeftOut(t *testing.T) {
+	document, err := report.OfMonth(month(t, "2026-03"), busyMonth(t), nil, labels(), day(t, "2026-04-15"))
+	require.NoError(t, err)
+	compiler := newCompiler(t)
+	for written, drawn := range map[string]string{
+		"Bolo 🎂":          "Bolo",
+		"Bolo 🎂 de festa": "Bolo de festa",
+		"Família 👨‍👩‍👧 e ❤️ 👍🏽 🇧🇷": "Família e",
+		"Nota 10 # * © ™ 1ª":       "Nota 10 # * © ™ 1ª",
+	} {
+		t.Run(written, func(t *testing.T) {
+			check := fmt.Sprintf(`#context assert.eq(measure("%s").width, measure("%s").width)`, written, drawn) //nolint:gocritic // %q writes escapes that Typst does not read
+
+			_, err := compiler.PDF(t.Context(), report.Template+check, document)
+
+			require.NoError(t, err)
+		})
+	}
+}
+
 func TestMonthWithoutEntries(t *testing.T) {
 	document, err := report.OfMonth(month(t, "2026-04"), &report.Month{}, nil, labels(), day(t, "2026-04-15"))
 	require.NoError(t, err)
