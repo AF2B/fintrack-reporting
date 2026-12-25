@@ -19,6 +19,7 @@ Every request carries `X-Owner-ID`, set by the
 | Path | Report |
 |---|---|
 | `/reports/months/{month}` | totals, income against expense, top 5 categories and top 10 expenses of a month, and every goal as it is today |
+| `/reports/history` | the same totals over everything that was archived, and the comparison between months |
 
 The numbers come ready from the services: a report never recalculates them.
 

@@ -54,6 +54,16 @@ func (c *Client) Month(ctx context.Context, owner uuid.UUID, month calendar.Mont
 	return get[*report.Month](ctx, c, owner, address)
 }
 
+// History returns the comparison between everything that was archived.
+func (c *Client) History(ctx context.Context, owner uuid.UUID) (*report.History, error) {
+	return get[*report.History](ctx, c, owner, c.ledger.JoinPath("archives"))
+}
+
+// Archived returns every archived entry.
+func (c *Client) Archived(ctx context.Context, owner uuid.UUID) ([]report.Transaction, error) {
+	return get[[]report.Transaction](ctx, c, owner, c.ledger.JoinPath("archives", "transactions"))
+}
+
 // Categories returns the label of every category, the removed ones included.
 func (c *Client) Categories(ctx context.Context, owner uuid.UUID) (report.Labels, error) {
 	categories, err := get[[]category.Info](ctx, c, owner, c.ledger.JoinPath("categories"))
