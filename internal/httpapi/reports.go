@@ -25,6 +25,8 @@ const (
 // Source reads what the other services keep about an owner.
 type Source interface {
 	Month(ctx context.Context, owner uuid.UUID, month calendar.Month) (*report.Month, error)
+	History(ctx context.Context, owner uuid.UUID) (*report.History, error)
+	Archived(ctx context.Context, owner uuid.UUID) ([]report.Transaction, error)
 	Categories(ctx context.Context, owner uuid.UUID) (report.Labels, error)
 	Goals(ctx context.Context, owner uuid.UUID) ([]report.Goal, error)
 }
@@ -36,6 +38,7 @@ type Typesetter interface {
 
 func (a *api) reportRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /reports/months/{month}", a.owned(a.handleMonth))
+	mux.HandleFunc("GET /reports/history", a.owned(a.handleHistory))
 }
 
 // owned answers 401 without an owner. The gateway sets the header, and nobody
@@ -76,6 +79,24 @@ func (a *api) handleMonth(w http.ResponseWriter, r *http.Request, owner uuid.UUI
 		return
 	}
 	a.writeReport(w, r, document, fmt.Sprintf("fintrack-%s.pdf", month))
+}
+
+func (a *api) handleHistory(w http.ResponseWriter, r *http.Request, owner uuid.UUID) {
+	var (
+		history      *report.History
+		transactions []report.Transaction
+		labels       report.Labels
+	)
+	group, ctx := errgroup.WithContext(r.Context())
+	group.Go(func() (err error) { history, err = a.source.History(ctx, owner); return err })
+	group.Go(func() (err error) { transactions, err = a.source.Archived(ctx, owner); return err })
+	group.Go(func() (err error) { labels, err = a.source.Categories(ctx, owner); return err })
+	if err := group.Wait(); err != nil {
+		a.writeSourceError(w, r, err)
+		return
+	}
+	document := report.OfHistory(history, transactions, labels, a.today())
+	a.writeReport(w, r, document, "fintrack-historico.pdf")
 }
 
 func (a *api) writeSourceError(w http.ResponseWriter, r *http.Request, cause error) {

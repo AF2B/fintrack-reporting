@@ -29,6 +29,14 @@ func (*fakeSource) Categories(context.Context, uuid.UUID) (report.Labels, error)
 	return report.Labels{}, nil
 }
 
+func (s *fakeSource) History(context.Context, uuid.UUID) (*report.History, error) {
+	return &report.History{}, s.err
+}
+
+func (*fakeSource) Archived(context.Context, uuid.UUID) ([]report.Transaction, error) {
+	return nil, nil
+}
+
 func (*fakeSource) Goals(context.Context, uuid.UUID) ([]report.Goal, error) {
 	return nil, nil
 }
@@ -57,6 +65,14 @@ func TestMonthReport(t *testing.T) {
 	require.Equal(t, "Relatório de abril de 2026", response.Body.String())
 }
 
+func TestHistoryReport(t *testing.T) {
+	response := newFixture().report(t, "/reports/history", uuid.NewString())
+
+	require.Equal(t, http.StatusOK, response.Code)
+	require.Equal(t, "attachment; filename=fintrack-historico.pdf", response.Header().Get("Content-Disposition"))
+	require.Equal(t, "Relatório do histórico", response.Body.String())
+}
+
 func TestReportProblems(t *testing.T) {
 	const path = "/reports/months/2026-04"
 	owner := uuid.NewString()
@@ -68,6 +84,7 @@ func TestReportProblems(t *testing.T) {
 	}{
 		"no owner":     {path, "", nil, nil, http.StatusUnauthorized, "unauthenticated"},
 		"not a month":  {"/reports/months/abril", owner, nil, nil, http.StatusBadRequest, "invalid_request"},
+		"no history":   {"/reports/history", owner, errSource, nil, http.StatusBadGateway, "service_unavailable"},
 		"no data":      {path, owner, errSource, nil, http.StatusBadGateway, "service_unavailable"},
 		"busy":         {path, owner, nil, typeset.ErrBusy, http.StatusServiceUnavailable, "unavailable"},
 		"typst failed": {path, owner, nil, errSource, http.StatusInternalServerError, "internal_error"},

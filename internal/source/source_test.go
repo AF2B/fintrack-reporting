@@ -46,6 +46,25 @@ func TestCategoriesKeepTheRemovedOnes(t *testing.T) {
 	require.Equal(t, "Outro", labels[category.Other])
 }
 
+func TestHistory(t *testing.T) {
+	client := newClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/archives/transactions" {
+			reply(t, w, `[{"description":"Aluguel"}]`)
+			return
+		}
+		assert.Equal(t, "/archives", r.URL.Path)
+		reply(t, w, `{"count":1,"months":[{"month":"2026-03","accumulated_cents":7}]}`)
+	})
+
+	history, err := client.History(t.Context(), uuid.New())
+	require.NoError(t, err)
+	require.EqualValues(t, 7, history.Months[0].Accumulated)
+
+	archived, err := client.Archived(t.Context(), uuid.New())
+	require.NoError(t, err)
+	require.Equal(t, "Aluguel", archived[0].Description)
+}
+
 func TestGoals(t *testing.T) {
 	client := newClient(t, func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "/goals", r.URL.Path)

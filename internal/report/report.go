@@ -65,14 +65,16 @@ type Month struct {
 
 // Document is everything the template draws, already written for a person.
 type Document struct {
-	Title       string     `json:"title"`
-	Subtitle    string     `json:"subtitle"`
-	GeneratedOn string     `json:"generated_on"`
-	Figures     []Figure   `json:"figures"`
-	Flow        []Bar      `json:"flow"`
-	Categories  []Bar      `json:"categories"`
-	Expenses    []Expense  `json:"expenses"`
-	Goals       []GoalLine `json:"goals"`
+	Title       string    `json:"title"`
+	Subtitle    string    `json:"subtitle"`
+	GeneratedOn string    `json:"generated_on"`
+	Figures     []Figure  `json:"figures"`
+	Flow        []Bar     `json:"flow"`
+	Categories  []Bar     `json:"categories"`
+	Expenses    []Expense `json:"expenses"`
+	// Months and Goals are nil in a report that does not have the section.
+	Months []MonthLine `json:"months"`
+	Goals  []GoalLine  `json:"goals"`
 }
 
 // Figure is a number that opens the report.

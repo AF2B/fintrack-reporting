@@ -106,6 +106,25 @@
   bars(data.flow)
 })
 
+#if data.months != none {
+  section("Comparação entre meses", if data.months.len() == 0 {
+    empty[Nenhum mês no histórico.]
+  } else {
+    lines(
+      (1fr, auto, auto, auto, auto),
+      (left, right, right, right, right),
+      ("Mês", "Entradas", "Saídas", "Saldo", "Acumulado"),
+      data.months.map(item => (
+        item.month,
+        number-text(item.income),
+        number-text(item.expense),
+        number-text(item.balance),
+        number-text(item.accumulated),
+      )),
+    )
+  })
+}
+
 #section("Categorias com maior impacto", if data.categories.len() == 0 {
   empty[Nenhuma saída no período.]
 } else {
@@ -128,21 +147,23 @@
   )
 })
 
-#section("Metas financeiras", if data.goals.len() == 0 {
-  empty[Nenhuma meta cadastrada.]
-} else {
-  lines(
-    (1fr, auto, auto, auto, auto, auto, auto),
-    (left, left, left, right, right, right, left),
-    ("Meta", "Tipo", "Prazo", "Guardado", "Alvo", "Progresso", "Situação"),
-    data.goals.map(item => (
-      item.name,
-      text(fill: grey, item.kind),
-      number-text(item.deadline),
-      number-text(item.saved),
-      number-text(item.target),
-      number-text(item.progress),
-      text(fill: tones.at(item.tone), item.status),
-    )),
-  )
-})
+#if data.goals != none {
+  section("Metas financeiras", if data.goals.len() == 0 {
+    empty[Nenhuma meta cadastrada.]
+  } else {
+    lines(
+      (1fr, auto, auto, auto, auto, auto, auto),
+      (left, left, left, right, right, right, left),
+      ("Meta", "Tipo", "Prazo", "Guardado", "Alvo", "Progresso", "Situação"),
+      data.goals.map(item => (
+        item.name,
+        text(fill: grey, item.kind),
+        number-text(item.deadline),
+        number-text(item.saved),
+        number-text(item.target),
+        number-text(item.progress),
+        text(fill: tones.at(item.tone), item.status),
+      )),
+    )
+  })
+}
