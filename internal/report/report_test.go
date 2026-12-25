@@ -57,6 +57,18 @@ func TestTemplateDrawsADocument(t *testing.T) {
 	compile(t, document)
 }
 
+// A text that does not break would be drawn over the next column.
+func TestLongWordBreaks(t *testing.T) {
+	document, err := report.OfMonth(month(t, "2026-03"), busyMonth(t), nil, labels(), day(t, "2026-04-15"))
+	require.NoError(t, err)
+	compiler := newCompiler(t)
+	const check = `#context assert(measure(block(width: 60pt, "x" * 200)).height > 10 * measure("x").height)`
+
+	_, err = compiler.PDF(t.Context(), report.Template+check, document)
+
+	require.NoError(t, err)
+}
+
 // busyMonth has more of everything than a report shows.
 func busyMonth(t *testing.T) *report.Month {
 	t.Helper()
@@ -99,13 +111,18 @@ func labels() report.Labels {
 // compile draws the document. REPORT_OUTPUT keeps the file, to look at it.
 func compile(t *testing.T, document *report.Document) {
 	t.Helper()
-	compiler, err := typeset.New(t.Context(), cmp.Or(os.Getenv("TYPST_BINARY"), "../../bin/typst"), "../../fonts")
-	require.NoError(t, err)
-	content, err := compiler.PDF(t.Context(), report.Template, document)
+	content, err := newCompiler(t).PDF(t.Context(), report.Template, document)
 	require.NoError(t, err)
 	if directory := os.Getenv("REPORT_OUTPUT"); directory != "" {
 		require.NoError(t, os.WriteFile(directory+"/"+t.Name()+".pdf", content, 0o600))
 	}
+}
+
+func newCompiler(t *testing.T) *typeset.Compiler {
+	t.Helper()
+	compiler, err := typeset.New(t.Context(), cmp.Or(os.Getenv("TYPST_BINARY"), "../../bin/typst"), "../../fonts")
+	require.NoError(t, err)
+	return compiler
 }
 
 func month(t *testing.T, text string) calendar.Month {

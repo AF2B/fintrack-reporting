@@ -64,6 +64,8 @@
 
 #set document(title: data.title, author: "FinTrack")
 #set text(font: sans, size: 9pt, fill: white, lang: "pt", region: "BR")
+// A word that does not fit would cross the next column, so it may break anywhere.
+#show regex("\\S{16,}"): word => word.text.clusters().join(sym.zws)
 #set page(
   paper: "a4",
   fill: midnight,
@@ -135,7 +137,7 @@
   empty[Nenhuma saída no período.]
 } else {
   lines(
-    (auto, 1fr, auto, auto),
+    (auto, 3fr, 2fr, auto),
     (left, left, left, right),
     ("Data", "Descrição", "Categoria", "Valor"),
     data.expenses.map(item => (
@@ -152,7 +154,7 @@
     empty[Nenhuma meta cadastrada.]
   } else {
     lines(
-      (1fr, auto, auto, auto, auto, auto, auto),
+      (5fr, auto, 3fr, auto, auto, auto, auto),
       (left, left, left, right, right, right, left),
       ("Meta", "Tipo", "Prazo", "Guardado", "Alvo", "Progresso", "Situação"),
       data.goals.map(item => (
