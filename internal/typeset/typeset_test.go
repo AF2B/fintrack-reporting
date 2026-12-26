@@ -5,6 +5,8 @@ import (
 	"context"
 	"os"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -41,6 +43,20 @@ func TestPDFStopsWithTheRequest(t *testing.T) {
 	cancel()
 	_, err := newCompiler(t).PDF(ctx, echo, newSample("x"))
 	require.ErrorIs(t, err, context.Canceled)
+}
+
+// The gateway gives up after 45 seconds with an error that explains nothing.
+func TestPDFDoesNotWaitForeverForASlot(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		compiler := newCompiler(t)
+		compiler.Occupy()
+		start := time.Now()
+
+		_, err := compiler.PDF(t.Context(), echo, newSample("x"))
+
+		require.ErrorIs(t, err, typeset.ErrBusy)
+		require.Less(t, time.Since(start), 15*time.Second)
+	})
 }
 
 func TestNewRequiresEveryFont(t *testing.T) {
