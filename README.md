@@ -3,6 +3,15 @@
 Turns what a person recorded in FinTrack into a PDF. It keeps nothing: every
 report reads the current data from the other services.
 
+[![CI](https://github.com/AF2B/fintrack-reporting/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AF2B/fintrack-reporting/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/v/tag/AF2B/fintrack-reporting?label=version)](https://github.com/AF2B/fintrack-reporting/tags)
+
+- [Run](#run)
+- [Architecture](#architecture)
+- [API](#api)
+- [Look at a report](#look-at-a-report)
+- [Versions](#versions)
+
 ## Run
 
 ```bash
