@@ -17,6 +17,9 @@ import (
 
 const (
 	compileTimeout = 20 * time.Second
+	// slotTimeout leaves time for the document itself before the gateway gives up,
+	// after 45 seconds.
+	slotTimeout = 10 * time.Second
 	// stopDelay is how long a cancelled Typst has to let go of its output.
 	stopDelay = time.Second
 	// maxProblemBytes keeps the start of what Typst complains about: the rest
@@ -76,23 +79,32 @@ func New(ctx context.Context, binary, fonts string) (*Compiler, error) {
 //   - template: Typst source
 //   - data: value that JSON can write
 //
-// The error is [ErrBusy] when the context ends before a slot is free.
+// The error is [ErrBusy] when no slot is free in time.
 func (c *Compiler) PDF(ctx context.Context, template string, data any) ([]byte, error) {
 	content, err := json.Marshal(data)
 	if err != nil {
 		return nil, fmt.Errorf("write document data: %w", err)
 	}
-	select {
-	case c.slots <- struct{}{}:
-		defer func() { <-c.slots }()
-	case <-ctx.Done():
-		return nil, fmt.Errorf("%w: %w", ErrBusy, ctx.Err())
+	if err := c.takeSlot(ctx); err != nil {
+		return nil, err
 	}
+	defer func() { <-c.slots }()
 	source := io.MultiReader(
 		strings.NewReader("#let "+dataName+" = json(bytes("+quote(string(content))+"))\n"),
 		strings.NewReader(template),
 	)
 	return c.run(ctx, source, "compile", "--format", "pdf", "-", "-")
+}
+
+func (c *Compiler) takeSlot(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, slotTimeout)
+	defer cancel()
+	select {
+	case c.slots <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("%w: %w", ErrBusy, ctx.Err())
+	}
 }
 
 func (c *Compiler) run(
