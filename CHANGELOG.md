@@ -2,6 +2,10 @@
 
 What each version brought. The newest one comes first.
 
+## v10 (2026-12-31)
+
+- A program that cannot start tells the reason in one line, such as the setting that is missing
+
 ## v9 (2026-12-31)
 
 - The service is written in Haskell, with the same routes and the same pages
