@@ -1,7 +1,8 @@
-# Build and test output
-/bin/
-*.test
-*.out
+# Build output
+dist-newstyle/
+dist-dev/
+cabal.project.local*
+cabal.project.freeze
 
 # Local configuration: values never belong in the repository
 .env
@@ -12,3 +13,6 @@
 .idea/
 .vscode/
 .DS_Store
+
+# The pinned Typst
+bin/
