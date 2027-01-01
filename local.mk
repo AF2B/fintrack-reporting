@@ -6,9 +6,9 @@ export FONTS_DIR    ?= $(CURDIR)/fonts
 .PHONY: run
 
 run: bin/typst ## Start the service on http://127.0.0.1:8083
-	cabal run --verbose=1 fintrack-reporting -- serve
+	clojure -M -m fintrack.reporting.program serve
 
-test bench: bin/typst
+test: bin/typst
 
 bin/typst: scripts/install-typst.sh
 	scripts/install-typst.sh bin

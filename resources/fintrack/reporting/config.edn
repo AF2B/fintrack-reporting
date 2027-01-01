@@ -1,0 +1,32 @@
+;; What the reports have besides what every service has: see
+;; fintrack/service/base.edn in fintrack-domain.
+{:service/namespaces
+ [fintrack.reporting.api
+  fintrack.reporting.source
+  fintrack.reporting.typst]
+
+ :ig/system
+ {:fintrack.reporting/source
+  {:ledger #setting [:service "LEDGER_URL" "http://127.0.0.1:8081"]
+   :goals  #setting [:service "GOALS_URL" "http://127.0.0.1:8082"]}
+
+  :fintrack.reporting/compiler
+  {:binary #setting [:text "TYPST_BINARY" "bin/typst"]
+   :fonts  #setting [:text "FONTS_DIR" "fonts"]}
+
+  ;; The gateway gives up after 45 seconds.
+  :service/components {:source        #ig/ref :fintrack.reporting/source
+                       :compiler      #ig/ref :fintrack.reporting/compiler
+                       :time-limit-ms 40000}
+
+  [:fintrack/public :server/http]
+  {:host #setting [:host "LISTEN_ADDRESS" ":8083"]
+   :port #setting [:port "LISTEN_ADDRESS" ":8083"]}
+
+  [:fintrack/admin :server/http]
+  {:host #setting [:host "ADMIN_ADDRESS" "127.0.0.1:9093"]
+   :port #setting [:port "ADMIN_ADDRESS" "127.0.0.1:9093"]}
+
+  :http/routes
+  {:routes [["/reports/months/:month" :get :reporting.report/month]
+            ["/reports/history" :get :reporting.report/history]]}}}

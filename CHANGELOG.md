@@ -2,6 +2,11 @@
 
 What each version brought. The newest one comes first.
 
+## v11 (2027-01-01)
+
+- The service is written in Clojure, over the Borba framework, with the same routes and the same pages
+- A route and a setting are data, in one file
+
 ## v10 (2026-12-31)
 
 - A program that cannot start tells the reason in one line, such as the setting that is missing
