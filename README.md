@@ -1,7 +1,8 @@
 # fintrack-reporting
 
 Turns what a person recorded in FinTrack into a PDF. It keeps nothing: every
-report reads the current data from the other services. Haskell and [Typst](https://typst.app).
+report reads the current data from the other services. Clojure, over the
+[Borba framework](https://github.com/AF2B/be-boilerplate), and [Typst](https://typst.app).
 
 [![Quality](https://github.com/AF2B/fintrack-reporting/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/AF2B/fintrack-reporting/actions/workflows/quality.yml)
 [![Tests](https://github.com/AF2B/fintrack-reporting/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AF2B/fintrack-reporting/actions/workflows/test.yml)
@@ -34,18 +35,20 @@ make run   # http://127.0.0.1:8083
 
 ## Architecture
 
-An arrow means "imports". `Document` only decides what a page says; it does not know
-where the data comes from, nor how the PDF is drawn.
+An arrow means "uses". `document` only decides what a page says; it does not know where
+the data comes from, nor how the PDF is drawn. The routes and the settings are data, in
+`config.edn`.
 
 ```mermaid
 flowchart TD
-  main["FinTrack.Reporting<br/>settings and start"] --> api["Api<br/>routes and answers"]
-  api --> source["Source<br/>client of ledger and goals"]
-  api --> document["Document<br/>what goes on each page"]
-  api --> typst["Typst<br/>runs the compiler"]
-  source --> content["Content<br/>what the services tell"]
-  document --> content
-  content --> domain["fintrack-domain<br/>money and dates"]
+  main["program<br/>command line"] --> config["config.edn<br/>routes and settings"]
+  config --> api["api<br/>requests and answers"]
+  config --> typst["typst<br/>runs the compiler"]
+  api --> source["source<br/>client of ledger and goals"]
+  api --> document["document<br/>what goes on each page"]
+  api --> template["report.typ<br/>how a page is drawn"]
+  source --> domain["fintrack-domain<br/>money, dates and readers"]
+  document --> domain
 ```
 
 From the request to the PDF of a month:
@@ -90,17 +93,16 @@ The numbers come ready from the services: a report never recalculates them.
 
 ## Development
 
-It needs GHC 9.12.4 and cabal 3.16 ([ghcup](https://www.haskell.org/ghcup/)),
-`fourmolu`, `hlint`, Docker and the library of PostgreSQL (`libpq-dev` on Ubuntu,
-`postgresql-libs` on Arch).
+It needs Java 25, the [Clojure CLI](https://clojure.org/guides/install_clojure),
+[babashka](https://babashka.org) and, for the security checks, Docker.
 
 Run `make` to list the targets. `make ci` runs what the pipelines run.
 
 | Pipeline | What it does |
 |---|---|
-| [Quality](.github/workflows/quality.yml) | format and lint |
-| [Tests](.github/workflows/test.yml) | build without warnings and every test |
-| [Documentation](.github/workflows/docs.yml) | reference of every public name, and links |
+| [Quality](.github/workflows/quality.yml) | format, lint, conventions and no reflection |
+| [Tests](.github/workflows/test.yml) | every test, with the real Typst |
+| [Documentation](.github/workflows/docs.yml) | links |
 | [Security](.github/workflows/security.yml) | secrets in the history and known vulnerabilities |
 
 They are written once, in [`fintrack`](https://github.com/AF2B/fintrack/tree/main/.github/workflows).
@@ -111,4 +113,4 @@ The same repository builds the image and the final program, which has every serv
 Tags are `v1`, `v2`, `v3`... The [changelog](CHANGELOG.md) says what each one
 brought. The implementation before `v2` was written in OCaml and lives on
 [GitLab](https://gitlab.com/andre.borbaaf2b/fintrack-reporting); the one from `v2` to `v8`
-was written in Go.
+was written in Go, and the one from `v9` to `v10` in Haskell.
